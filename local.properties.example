@@ -1,0 +1,4 @@
+MAPS_API_KEY=SUA_CHAVE_RESTRITA_ANDROID_MAPS_SDK
+BACKEND_BASE_URL=http://10.0.2.2:8080/v1/
+DATABASE_URL=postgresql://app_rw:SENHA@ep-destinai-pooler.sa-east-1.aws.neon.tech/destinai?sslmode=require
+DATABASE_URL_DIRECT=postgresql://destinai_migrator:SENHA@ep-destinai.sa-east-1.aws.neon.tech/destinai?sslmode=require

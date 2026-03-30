@@ -1,0 +1,50 @@
+services:
+  postgres:
+    image: postgis/postgis:17-3.5-alpine
+    container_name: destinai-postgres
+    environment:
+      POSTGRES_USER: destinai_migrator
+      POSTGRES_PASSWORD: destinai_dev_password
+      POSTGRES_DB: destinai
+    ports:
+      - "5432:5432"
+    volumes:
+      - destinai_pgdata:/var/lib/postgresql/data
+      - ./db/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U destinai_migrator -d destinai"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: destinai-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - destinai_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  minio:
+    image: quay.io/minio/minio:latest
+    container_name: destinai-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: destinai_minio
+      MINIO_ROOT_PASSWORD: destinai_minio_password
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - destinai_miniodata:/data
+
+volumes:
+  destinai_pgdata:
+  destinai_redisdata:
+  destinai_miniodata:

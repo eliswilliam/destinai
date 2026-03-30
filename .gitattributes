@@ -1,0 +1,5 @@
+*.html linguist-vendored
+*.zip linguist-vendored
+*.kt linguist-language=Kotlin
+*.kts linguist-language=Kotlin
+*.sql linguist-language=PLpgSQL
