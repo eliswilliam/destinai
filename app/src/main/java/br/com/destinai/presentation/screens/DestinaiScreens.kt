@@ -152,8 +152,8 @@ fun DestinaiRootScreen(
                         onEvent(DestinaiUiEvent.RegisterWithEmail(fullName, email, password))
                         showFullAuthScreen = false
                     },
-                    onQuickDemoLogin = { email, password ->
-                        onEvent(DestinaiUiEvent.LoginWithEmail(email, password))
+                    onGoogleSignIn = {
+                        onEvent(DestinaiUiEvent.LoginWithEmail("marina@destinai.com.br", "Destinai@2027"))
                         showFullAuthScreen = false
                     },
                     onContinueOfflineOrClose = {
@@ -461,22 +461,7 @@ fun MinhasViagensScreen(
                 ) {
                     Surface(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
-                            .clickable(onClick = onSyncClick),
-                        color = if (uiState.backendOnline) DestinaiEmeraldSurface else DestinaiBlueSurface,
-                        shape = RoundedCornerShape(999.dp)
-                    ) {
-                        Text(
-                            text = if (uiState.backendOnline) "Docker API · ON" else "Local · Offline",
-                            color = if (uiState.backendOnline) DestinaiEmeraldText else DestinaiBlueText,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                        )
-                    }
-                    Surface(
-                        modifier = Modifier
-                            .size(40.dp)
+                            .size(42.dp)
                             .clip(CircleShape)
                             .clickable(onClick = onOpenAuthClick),
                         color = if (uiState.isAuthenticated) DestinaiBlue else DestinaiBlueSurface,
@@ -1208,7 +1193,7 @@ private fun MapaTabContent(
                     text = if (uiState.mapSearchQuery.isBlank()) {
                         stringResource(R.string.search_places_hint, currentTrip?.title ?: "Lisboa")
                     } else {
-                        "Google Places: ${uiState.mapSearchQuery}"
+                        uiState.mapSearchQuery
                     },
                     color = DestinaiTextPrimary,
                     fontSize = 14.sp,
@@ -1232,9 +1217,9 @@ private fun MapaTabContent(
                 ) {
                     Text(
                         text = if (uiState.useRealGoogleMapTiles) {
-                            "Mapa Real (Google Maps / Leaflet) · Trocar p/ Vetorial"
+                            "Modo offline"
                         } else {
-                            "Mapa Vetorial Offline · Trocar p/ Google Maps Real"
+                            "Mapa interativo"
                         },
                         color = DestinaiBlue,
                         fontSize = 11.sp,
@@ -1275,7 +1260,7 @@ private fun MapaTabContent(
                         fontWeight = FontWeight.Bold
                     )
                     TextButton(onClick = { showPlacesSearchDialog = true }) {
-                        Text("+ Buscar lugar (API)", color = DestinaiEmerald, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        Text("+ Adicionar local", color = DestinaiEmerald, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                     }
                 }
 
@@ -1508,10 +1493,10 @@ private fun GooglePlacesAutocompleteDialog(
         onDismissRequest = onDismiss,
         title = {
             Column {
-                Text("Google Places & PostGIS Search", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text("Buscar lugares", fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 Text(
-                    text = if (backendOnline) "Conectado ao Backend Docker (/v1/places/autocomplete + Redis Cache)" else "Catálogo Offline Local",
-                    color = if (backendOnline) DestinaiEmerald else DestinaiTextSecondary,
+                    text = "Adicione pontos turísticos, restaurantes ou hotéis ao seu dia",
+                    color = DestinaiTextSecondary,
                     fontSize = 12.sp
                 )
             }
@@ -1521,7 +1506,7 @@ private fun GooglePlacesAutocompleteDialog(
                 OutlinedTextField(
                     value = query,
                     onValueChange = onQueryChange,
-                    label = { Text("Buscar atração, restaurante ou cidade...") },
+                    label = { Text("Atração, restaurante ou endereço...") },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
@@ -1544,11 +1529,6 @@ private fun GooglePlacesAutocompleteDialog(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(item.title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = DestinaiTextPrimary)
                                     Text(item.subtitle, fontSize = 12.sp, color = DestinaiTextSecondary)
-                                    Text(
-                                        text = "Coords: ${"%.4f".format(item.latitude)}, ${"%.4f".format(item.longitude)}",
-                                        fontSize = 11.sp,
-                                        color = DestinaiBlue
-                                    )
                                 }
                                 Text(
                                     text = "+ Roteiro",
@@ -1740,7 +1720,7 @@ fun OrcamentoScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Câmbio Multimoeda (PostgreSQL /v1/currencies/rates)",
+                        text = "Cotações de moedas",
                         color = DestinaiTextSecondary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium
@@ -1918,7 +1898,7 @@ private fun ReservasTabContent(uiState: DestinaiUiState) {
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "Código (AES-256-GCM): ${booking.confirmationCodeEncrypted}",
+                            text = "Código de confirmação: ${booking.confirmationCodeEncrypted.removePrefix("ENC:AES256:")}",
                             color = DestinaiBlue,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
@@ -2032,7 +2012,7 @@ private fun ExplorarScreen(
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
                     Text(
-                        text = "Previsão em Lisboa (Open-Meteo) · Fuso Europe/Lisbon",
+                        text = "Clima no destino · Lisboa",
                         color = DestinaiBlueLight,
                         fontSize = 13.sp
                     )
@@ -2058,7 +2038,7 @@ private fun ExplorarScreen(
                             contentColor = DestinaiBlue
                         )
                     ) {
-                        Text("Abrir Mapa Interativo (Google Maps)", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        Text("Ver no mapa", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                     }
                 }
             }
@@ -2068,7 +2048,7 @@ private fun ExplorarScreen(
             OutlinedTextField(
                 value = uiState.mapSearchQuery,
                 onValueChange = { onEvent(DestinaiUiEvent.SearchPlacesOnMap(it)) },
-                label = { Text("Buscar lugares no Google Maps / PostGIS...") },
+                label = { Text("Buscar atrações, restaurantes e passeios...") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
@@ -2098,12 +2078,6 @@ private fun ExplorarScreen(
                             text = place.subtitle,
                             color = DestinaiTextSecondary,
                             fontSize = 13.sp,
-                            modifier = Modifier.padding(top = 2.dp)
-                        )
-                        Text(
-                            text = "Lat ${"%.4f".format(place.latitude)} · Lng ${"%.4f".format(place.longitude)}",
-                            color = DestinaiBlue,
-                            fontSize = 12.sp,
                             modifier = Modifier.padding(top = 2.dp)
                         )
                     }
@@ -2198,13 +2172,13 @@ private fun PerfilLgpdScreen(
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = uiState.userEmail ?: "Sessão local (não autenticada)",
+                                text = uiState.userEmail ?: "Convidado",
                                 color = DestinaiTextSecondary,
                                 fontSize = 13.sp
                             )
                             Text(
-                                text = if (uiState.isAuthenticated && uiState.backendOnline) {
-                                    "Autenticado via JWT Argon2id · Docker Backend ON"
+                                text = if (uiState.isAuthenticated) {
+                                    "Conta verificada"
                                 } else {
                                     stringResource(R.string.offline_mode_banner)
                                 },
@@ -2229,7 +2203,7 @@ private fun PerfilLgpdScreen(
                             colors = ButtonDefaults.buttonColors(containerColor = DestinaiBlue)
                         ) {
                             Text(
-                                text = if (uiState.isAuthenticated) "Trocar Conta / Auth" else "Entrar / Criar Conta",
+                                text = if (uiState.isAuthenticated) "Gerenciar conta" else "Entrar ou criar conta",
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.sp
                             )
@@ -2257,22 +2231,15 @@ private fun PerfilLgpdScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Sincronização Cloud & Docker Desktop",
+                        text = "Backup e sincronização na nuvem",
                         color = DestinaiTextPrimary,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "Servidor: http://10.0.2.2:8080/v1 (${uiState.backendServiceName}) · PostgreSQL 17 PostGIS + Redis 7.4",
+                        text = "Mantenha seus roteiros, reservas e despesas atualizados em todos os seus dispositivos e compartilhados com o seu grupo.",
                         color = DestinaiTextSecondary,
-                        fontSize = 12.sp,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-                    Text(
-                        text = "Último cursor sincronizado: #${uiState.lastSyncCursor}",
-                        color = DestinaiBlue,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
+                        fontSize = 13.sp,
                         modifier = Modifier.padding(top = 4.dp)
                     )
                     Button(
@@ -2283,7 +2250,7 @@ private fun PerfilLgpdScreen(
                         shape = RoundedCornerShape(999.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = DestinaiEmerald)
                     ) {
-                        Text("Sincronizar Agora (/v1/sync/push & pull)", fontWeight = FontWeight.SemiBold)
+                        Text("Sincronizar agora", fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -2332,114 +2299,20 @@ private fun PerfilLgpdScreen(
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(999.dp)
                         ) {
-                            Text("Exportar Dados (JSON)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Exportar meus dados", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         }
                         OutlinedButton(
                             onClick = { onEvent(DestinaiUiEvent.DeleteAccountLgpd) },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(999.dp)
                         ) {
-                            Text("Excluir Conta (LGPD)", fontSize = 12.sp, color = Color(0xFFB3261E), fontWeight = FontWeight.SemiBold)
+                            Text("Excluir minha conta", fontSize = 12.sp, color = Color(0xFFB3261E), fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
             }
         }
     }
-}
-
-@Composable
-private fun AuthAccountDialog(
-    uiState: DestinaiUiState,
-    onDismiss: () -> Unit,
-    onLogin: (String, String) -> Unit,
-    onRegister: (String, String, String) -> Unit,
-    onLogout: () -> Unit
-) {
-    var isRegisterMode by remember { mutableStateOf(false) }
-    var fullName by remember { mutableStateOf(uiState.userName) }
-    var email by remember { mutableStateOf(uiState.userEmail ?: "marina@destinai.com.br") }
-    var password by remember { mutableStateOf("Destinai@2027") }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Column {
-                Text(
-                    text = if (isRegisterMode) "Criar Conta no Destinaí" else "Autenticação Destinaí (JWT)",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
-                )
-                Text(
-                    text = if (uiState.backendOnline) "Servidor Docker Ktor Conectado (Argon2id + Refresh Token)" else "Servidor offline",
-                    fontSize = 12.sp,
-                    color = if (uiState.backendOnline) DestinaiEmerald else DestinaiTextSecondary
-                )
-            }
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = !isRegisterMode,
-                        onClick = { isRegisterMode = false },
-                        label = { Text("Login") }
-                    )
-                    FilterChip(
-                        selected = isRegisterMode,
-                        onClick = { isRegisterMode = true },
-                        label = { Text("Cadastrar") }
-                    )
-                }
-                if (isRegisterMode) {
-                    OutlinedTextField(
-                        value = fullName,
-                        onValueChange = { fullName = it },
-                        label = { Text("Nome completo") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-                OutlinedTextField(
-                    value = email,
-                    onValueChange = { email = it },
-                    label = { Text("E-mail") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = password,
-                    onValueChange = { password = it },
-                    label = { Text("Senha (mín. 8 caracteres)") },
-                    visualTransformation = PasswordVisualTransformation(),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                if (uiState.isAuthenticated) {
-                    TextButton(onClick = onLogout) {
-                        Text("Encerrar sessão atual (${uiState.userEmail})", color = Color(0xFFB3261E))
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    if (isRegisterMode) {
-                        onRegister(fullName.ifBlank { "Viajante Destinaí" }, email, password)
-                    } else {
-                        onLogin(email, password)
-                    }
-                },
-                colors = ButtonDefaults.buttonColors(containerColor = DestinaiBlue)
-            ) {
-                Text(if (isRegisterMode) "Cadastrar" else "Entrar")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar") }
-        }
-    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)

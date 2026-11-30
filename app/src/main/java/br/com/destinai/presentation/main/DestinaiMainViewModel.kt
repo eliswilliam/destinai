@@ -343,7 +343,7 @@ class DestinaiMainViewModel(
                         dayId = currentDay.id,
                         title = event.place.title,
                         locationName = event.place.subtitle,
-                        notes = "Adicionado via Google Maps / Destinaí Places (${event.place.placeId})",
+                        notes = "",
                         category = ActivityCategory.fromDb(event.place.category),
                         startTime = LocalTime.of(16, 30),
                         durationMinutes = 75,
@@ -375,11 +375,11 @@ class DestinaiMainViewModel(
                         )
                         refreshBackendAndMapsState()
                         effectChannel.send(
-                            DestinaiUiEffect.ShowSnackbar("Bem-vindo(a), ${session.fullName}! Sessão JWT conectada ao Docker.")
+                            DestinaiUiEffect.ShowSnackbar("Bem-vindo(a), ${session.fullName}!")
                         )
                     }.onFailure { err ->
                         effectChannel.send(
-                            DestinaiUiEffect.ShowSnackbar("Falha no login: ${err.message ?: "Verifique suas credenciais"}")
+                            DestinaiUiEffect.ShowSnackbar("Não foi possível entrar: ${err.message ?: "Verifique suas credenciais"}")
                         )
                     }
                 }
@@ -397,11 +397,11 @@ class DestinaiMainViewModel(
                         )
                         refreshBackendAndMapsState()
                         effectChannel.send(
-                            DestinaiUiEffect.ShowSnackbar("Conta criada para ${session.fullName} no PostgreSQL (Docker)!")
+                            DestinaiUiEffect.ShowSnackbar("Conta criada com sucesso! Bem-vindo(a), ${session.fullName}.")
                         )
                     }.onFailure { err ->
                         effectChannel.send(
-                            DestinaiUiEffect.ShowSnackbar("Não foi possível cadastrar: ${err.message}")
+                            DestinaiUiEffect.ShowSnackbar("Não foi possível criar a conta: ${err.message}")
                         )
                     }
                 }
@@ -410,7 +410,7 @@ class DestinaiMainViewModel(
                 viewModelScope.launch {
                     preferencesDataStore.clearAuthSession()
                     effectChannel.send(
-                        DestinaiUiEffect.ShowSnackbar("Sessão encerrada. Modo offline local ativo.")
+                        DestinaiUiEffect.ShowSnackbar("Você saiu da sua conta.")
                     )
                 }
             }
@@ -421,7 +421,7 @@ class DestinaiMainViewModel(
                     val token = prefs.accessToken
                     if (token.isNullOrBlank()) {
                         effectChannel.send(
-                            DestinaiUiEffect.ShowSnackbar("Faça login na aba Perfil para sincronizar com o servidor Docker.")
+                            DestinaiUiEffect.ShowSnackbar("Entre na sua conta para sincronizar suas viagens na nuvem.")
                         )
                         return@launch
                     }
@@ -430,12 +430,12 @@ class DestinaiMainViewModel(
                             val newCursor = if (cursor > 0L) cursor else (prefs.lastSyncCursor + 1L)
                             preferencesDataStore.updateSyncCursor(newCursor)
                             effectChannel.send(
-                                DestinaiUiEffect.ShowSnackbar("Sincronização concluída com Docker PostgreSQL & Redis (cursor #$newCursor)!")
+                                DestinaiUiEffect.ShowSnackbar("Suas viagens foram sincronizadas na nuvem.")
                             )
                         }
                         .onFailure { err ->
                             effectChannel.send(
-                                DestinaiUiEffect.ShowSnackbar("Erro ao sincronizar: ${err.message}")
+                                DestinaiUiEffect.ShowSnackbar("Não foi possível sincronizar no momento: ${err.message}")
                             )
                         }
                 }

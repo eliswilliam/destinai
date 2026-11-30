@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,11 +34,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -92,15 +91,15 @@ fun DestinaiModernAuthScreen(
     uiState: DestinaiUiState,
     onLogin: (email: String, password: String) -> Unit,
     onRegister: (fullName: String, email: String, password: String, preferredCurrency: String) -> Unit,
-    onQuickDemoLogin: (email: String, password: String) -> Unit,
+    onGoogleSignIn: () -> Unit,
     onContinueOfflineOrClose: () -> Unit,
     onLogout: () -> Unit
 ) {
     var isRegisterMode by rememberSaveable { mutableStateOf(false) }
-    var fullName by rememberSaveable { mutableStateOf(if (uiState.userName != "Marina") uiState.userName else "Marina Oliveira") }
-    var email by rememberSaveable { mutableStateOf(uiState.userEmail ?: "marina@destinai.com.br") }
-    var password by rememberSaveable { mutableStateOf("Destinai@2027") }
-    var confirmPassword by rememberSaveable { mutableStateOf("Destinai@2027") }
+    var fullName by rememberSaveable { mutableStateOf("") }
+    var email by rememberSaveable { mutableStateOf("") }
+    var password by rememberSaveable { mutableStateOf("") }
+    var confirmPassword by rememberSaveable { mutableStateOf("") }
     var preferredCurrency by rememberSaveable { mutableStateOf("BRL") }
     var showPassword by rememberSaveable { mutableStateOf(false) }
     var lgpdChecked by rememberSaveable { mutableStateOf(true) }
@@ -119,12 +118,15 @@ fun DestinaiModernAuthScreen(
     )
 
     val passwordStrength = remember(password) {
-        var score = 0
-        if (password.length >= 8) score++
-        if (password.any { it.isUpperCase() } && password.any { it.isLowerCase() }) score++
-        if (password.any { it.isDigit() }) score++
-        if (password.any { !it.isLetterOrDigit() }) score++
-        score.coerceIn(1, 4)
+        if (password.isEmpty()) 0
+        else {
+            var score = 0
+            if (password.length >= 8) score++
+            if (password.any { it.isUpperCase() } && password.any { it.isLowerCase() }) score++
+            if (password.any { it.isDigit() }) score++
+            if (password.any { !it.isLetterOrDigit() }) score++
+            score.coerceIn(1, 4)
+        }
     }
 
     Box(
@@ -132,11 +134,11 @@ fun DestinaiModernAuthScreen(
             .fillMaxSize()
             .background(DestinaiBackground)
     ) {
-        // Modern Hero Gradient Header with Animated Decorative Orbs
+        // Hero Gradient Header
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(320.dp)
+                .height(310.dp)
                 .background(
                     brush = Brush.verticalGradient(
                         colors = listOf(
@@ -170,10 +172,10 @@ fun DestinaiModernAuthScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 18.dp),
+                .padding(horizontal = 22.dp, vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Top bar with Back / Status pill
+            // Top bar with Back / Skip button
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -196,32 +198,17 @@ fun DestinaiModernAuthScreen(
                     }
                 }
 
-                Surface(
-                    color = if (uiState.backendOnline) DestinaiEmerald.copy(alpha = 0.9f) else Color.White.copy(alpha = 0.18f),
-                    shape = RoundedCornerShape(999.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(if (uiState.backendOnline) Color(0xFF69F0AE) else Color(0xFFFFD54F))
-                        )
-                        Text(
-                            text = if (uiState.backendOnline) "Docker Ktor + PostGIS Online" else "Modo Local Offline",
-                            color = Color.White,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
+                TextButton(onClick = onContinueOfflineOrClose) {
+                    Text(
+                        text = "Agora não",
+                        color = Color.White.copy(alpha = 0.9f),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium
+                    )
                 }
             }
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(10.dp))
 
             // Brand Logo Badge
             Box(
@@ -253,14 +240,14 @@ fun DestinaiModernAuthScreen(
                 fontWeight = FontWeight.ExtraBold
             )
             Text(
-                text = "Roteiros inteligentes, mapas offline e divisão de despesas em grupo",
+                text = "Planeje seus roteiros, explore mapas e divida despesas com seu grupo",
                 color = DestinaiBlueLight,
                 fontSize = 13.sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
             )
 
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(20.dp))
 
             // Main Elevated Auth Card
             ElevatedCard(
@@ -272,9 +259,9 @@ fun DestinaiModernAuthScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(22.dp)
+                        .padding(24.dp)
                 ) {
-                    // Modern Segmented Tab Switcher (Entrar / Criar Conta)
+                    // Segmented Tab Switcher (Entrar / Criar conta)
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -285,7 +272,7 @@ fun DestinaiModernAuthScreen(
                             .padding(4.dp)
                     ) {
                         Row(modifier = Modifier.fillMaxSize()) {
-                            val tabs = listOf(false to "Entrar na Conta", true to "Criar Conta")
+                            val tabs = listOf(false to "Entrar", true to "Criar conta")
                             tabs.forEach { (registerTab, title) ->
                                 val selected = isRegisterMode == registerTab
                                 Box(
@@ -304,21 +291,21 @@ fun DestinaiModernAuthScreen(
                                         text = title,
                                         color = if (selected) Color.White else DestinaiTextSecondary,
                                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                        fontSize = 13.sp
+                                        fontSize = 14.sp
                                     )
                                 }
                             }
                         }
                     }
 
-                    Spacer(Modifier.height(18.dp))
+                    Spacer(Modifier.height(20.dp))
 
-                    // Current active session banner if already authenticated
+                    // Current active session banner if already signed in
                     AnimatedVisibility(visible = uiState.isAuthenticated) {
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(bottom = 14.dp),
+                                .padding(bottom = 16.dp),
                             shape = RoundedCornerShape(14.dp),
                             color = DestinaiEmeraldSurface
                         ) {
@@ -339,7 +326,7 @@ fun DestinaiModernAuthScreen(
                                     )
                                     Column {
                                         Text(
-                                            text = "Sessão JWT Ativa · ${uiState.userName}",
+                                            text = "Conectado como ${uiState.userName}",
                                             color = DestinaiEmeraldText,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 13.sp
@@ -363,7 +350,7 @@ fun DestinaiModernAuthScreen(
                         transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(180)) },
                         label = "auth_form_mode"
                     ) { registerMode ->
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                             if (registerMode) {
                                 OutlinedTextField(
                                     value = fullName,
@@ -372,7 +359,7 @@ fun DestinaiModernAuthScreen(
                                         validationError = null
                                     },
                                     label = { Text("Nome completo") },
-                                    placeholder = { Text("Ex: Marina Oliveira") },
+                                    placeholder = { Text("Como gostaria de ser chamado(a)?") },
                                     leadingIcon = {
                                         Icon(DestinaiIcons.User, contentDescription = null, tint = DestinaiBlue)
                                     },
@@ -394,7 +381,7 @@ fun DestinaiModernAuthScreen(
                                     validationError = null
                                 },
                                 label = { Text("E-mail") },
-                                placeholder = { Text("voce@destinai.com.br") },
+                                placeholder = { Text("seu@email.com") },
                                 leadingIcon = {
                                     Icon(DestinaiIcons.Mail, contentDescription = null, tint = DestinaiBlue)
                                 },
@@ -418,6 +405,7 @@ fun DestinaiModernAuthScreen(
                                     validationError = null
                                 },
                                 label = { Text("Senha") },
+                                placeholder = { Text("Mínimo de 8 caracteres") },
                                 leadingIcon = {
                                     Icon(DestinaiIcons.Lock, contentDescription = null, tint = DestinaiBlue)
                                 },
@@ -445,37 +433,38 @@ fun DestinaiModernAuthScreen(
                             )
 
                             if (registerMode) {
-                                // Password strength bar
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    val strengthLabel = when (passwordStrength) {
-                                        1 -> "Fraca (mín. 8 caracteres)"
-                                        2 -> "Razoável"
-                                        3 -> "Forte"
-                                        else -> "Excelente (Argon2id Ready)"
+                                if (password.isNotEmpty()) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        val strengthLabel = when (passwordStrength) {
+                                            1 -> "Fraca"
+                                            2 -> "Razoável"
+                                            3 -> "Forte"
+                                            else -> "Muito forte"
+                                        }
+                                        val strengthColor = when (passwordStrength) {
+                                            1 -> Color(0xFFD32F2F)
+                                            2 -> Color(0xFFF57C00)
+                                            3 -> DestinaiSkyBlue
+                                            else -> DestinaiEmerald
+                                        }
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Text("Força da senha", fontSize = 11.sp, color = DestinaiTextSecondary)
+                                            Text(strengthLabel, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = strengthColor)
+                                        }
+                                        LinearProgressIndicator(
+                                            progress = { passwordStrength / 4f },
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(6.dp)
+                                                .clip(RoundedCornerShape(3.dp)),
+                                            color = strengthColor,
+                                            trackColor = DestinaiBorder,
+                                            strokeCap = StrokeCap.Round
+                                        )
                                     }
-                                    val strengthColor = when (passwordStrength) {
-                                        1 -> Color(0xFFD32F2F)
-                                        2 -> Color(0xFFF57C00)
-                                        3 -> DestinaiSkyBlue
-                                        else -> DestinaiEmerald
-                                    }
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Text("Segurança da senha", fontSize = 11.sp, color = DestinaiTextSecondary)
-                                        Text(strengthLabel, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = strengthColor)
-                                    }
-                                    LinearProgressIndicator(
-                                        progress = { passwordStrength / 4f },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(6.dp)
-                                            .clip(RoundedCornerShape(3.dp)),
-                                        color = strengthColor,
-                                        trackColor = DestinaiBorder,
-                                        strokeCap = StrokeCap.Round
-                                    )
                                 }
 
                                 OutlinedTextField(
@@ -485,6 +474,7 @@ fun DestinaiModernAuthScreen(
                                         validationError = null
                                     },
                                     label = { Text("Confirmar senha") },
+                                    placeholder = { Text("Repita sua senha") },
                                     leadingIcon = {
                                         Icon(DestinaiIcons.Lock, contentDescription = null, tint = DestinaiBlue)
                                     },
@@ -505,7 +495,7 @@ fun DestinaiModernAuthScreen(
                                 // Preferred Currency Selector
                                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(
-                                        text = "Moeda padrão das viagens",
+                                        text = "Moeda principal",
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = DestinaiTextSecondary
@@ -540,7 +530,7 @@ fun DestinaiModernAuthScreen(
                                     }
                                 }
 
-                                // LGPD Consent Checkbox
+                                // Privacy Consent Checkbox
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier
@@ -555,10 +545,10 @@ fun DestinaiModernAuthScreen(
                                         colors = CheckboxDefaults.colors(checkedColor = DestinaiEmerald)
                                     )
                                     Text(
-                                        text = "Aceito o tratamento de dados de viagem conforme a LGPD (exportação e exclusão garantidas a qualquer momento).",
-                                        fontSize = 11.sp,
+                                        text = "Concordo com os Termos de Uso e a Política de Privacidade.",
+                                        fontSize = 12.sp,
                                         color = DestinaiTextSecondary,
-                                        lineHeight = 15.sp
+                                        lineHeight = 16.sp
                                     )
                                 }
                             }
@@ -569,7 +559,7 @@ fun DestinaiModernAuthScreen(
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 10.dp),
+                                .padding(top = 12.dp),
                             color = Color(0xFFFDECEA),
                             shape = RoundedCornerShape(10.dp)
                         ) {
@@ -583,7 +573,7 @@ fun DestinaiModernAuthScreen(
                         }
                     }
 
-                    Spacer(Modifier.height(18.dp))
+                    Spacer(Modifier.height(20.dp))
 
                     // Primary Action Button
                     Button(
@@ -603,7 +593,7 @@ fun DestinaiModernAuthScreen(
                                     validationError = "As senhas informadas não coincidem."
                                 }
                                 isRegisterMode && !lgpdChecked -> {
-                                    validationError = "Confirme o consentimento LGPD para criar sua conta."
+                                    validationError = "Aceite os Termos de Uso e Privacidade para continuar."
                                 }
                                 else -> {
                                     isSubmitting = true
@@ -633,36 +623,32 @@ fun DestinaiModernAuthScreen(
                             Spacer(Modifier.width(10.dp))
                         }
                         Text(
-                            text = if (isRegisterMode) "Criar Conta & Sincronizar" else "Entrar com JWT",
+                            text = if (isRegisterMode) "Criar conta" else "Entrar",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
 
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(18.dp))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         HorizontalDivider(modifier = Modifier.weight(1f), color = DestinaiBorder)
-                        Text("ACESSO RÁPIDO & OAUTH", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = DestinaiTextSecondary)
+                        Text("ou", fontSize = 12.sp, color = DestinaiTextSecondary)
                         HorizontalDivider(modifier = Modifier.weight(1f), color = DestinaiBorder)
                     }
 
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(16.dp))
 
-                    // Quick Demo Accounts & Google Sign-In
+                    // Clean Google Sign-In Button
                     OutlinedButton(
-                        onClick = {
-                            email = "marina@destinai.com.br"
-                            password = "Destinai@2027"
-                            onQuickDemoLogin("marina@destinai.com.br", "Destinai@2027")
-                        },
+                        onClick = onGoogleSignIn,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp),
+                            .height(50.dp),
                         shape = RoundedCornerShape(14.dp),
                         contentPadding = PaddingValues(horizontal = 16.dp)
                     ) {
@@ -677,114 +663,13 @@ fun DestinaiModernAuthScreen(
                         }
                         Spacer(Modifier.width(10.dp))
                         Text(
-                            text = "Continuar com Google (Marina Oliveira)",
+                            text = "Continuar com o Google",
                             color = DestinaiTextPrimary,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp
                         )
                     }
-
-                    Spacer(Modifier.height(8.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Surface(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(12.dp))
-                                .border(1.dp, DestinaiBorder, RoundedCornerShape(12.dp))
-                                .clickable {
-                                    email = "marina@destinai.com.br"
-                                    password = "Destinai@2027"
-                                    onQuickDemoLogin("marina@destinai.com.br", "Destinai@2027")
-                                },
-                            color = DestinaiBackground,
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Column(modifier = Modifier.padding(10.dp)) {
-                                Text("Demo 1 · Marina", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = DestinaiBlue)
-                                Text("Organizadora (Lisboa)", fontSize = 11.sp, color = DestinaiTextSecondary)
-                            }
-                        }
-
-                        Surface(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(12.dp))
-                                .border(1.dp, DestinaiBorder, RoundedCornerShape(12.dp))
-                                .clickable {
-                                    email = "rafael@destinai.com.br"
-                                    password = "Destinai@2027"
-                                    onQuickDemoLogin("rafael@destinai.com.br", "Destinai@2027")
-                                },
-                            color = DestinaiBackground,
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Column(modifier = Modifier.padding(10.dp)) {
-                                Text("Demo 2 · Rafael", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = DestinaiEmerald)
-                                Text("Co-editor do Grupo", fontSize = 11.sp, color = DestinaiTextSecondary)
-                            }
-                        }
-                    }
                 }
-            }
-
-            Spacer(Modifier.height(14.dp))
-
-            // Security & Offline Guarantee Footer
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = Color.White,
-                tonalElevation = 2.dp
-            ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(DestinaiEmeraldSurface),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = DestinaiIcons.ShieldCheck,
-                            contentDescription = null,
-                            tint = DestinaiEmerald
-                        )
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Arquitetura Offline-First & Criptografia Argon2id",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp,
-                            color = DestinaiTextPrimary
-                        )
-                        Text(
-                            text = "Tokens JWT com rotação automática e reservas protegidas com AES-256-GCM no Android Keystore.",
-                            fontSize = 11.sp,
-                            color = DestinaiTextSecondary,
-                            lineHeight = 14.sp
-                        )
-                    }
-                }
-            }
-
-            TextButton(
-                onClick = onContinueOfflineOrClose,
-                modifier = Modifier.padding(top = 6.dp)
-            ) {
-                Text(
-                    text = "Continuar para os meus roteiros →",
-                    color = DestinaiBlue,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
-                )
             }
         }
     }
